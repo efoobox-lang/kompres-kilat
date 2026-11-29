@@ -239,8 +239,8 @@ export async function publishBlogArticle(articleData: Partial<DynamicBlogArticle
   const now = new Date().toISOString();
 
   const title = articleData.title || 'Artikel Blog KompresKilat';
-  const rawSlug = articleData.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
-  const slug = rawSlug.slice(0, 80);
+  const rawSlug = (articleData.slug || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '')).replace(/^\/+|\/+$/g, '');
+  const slug = rawSlug.slice(0, 80).replace(/-+$/, '');
 
   const publishedArticle: DynamicBlogArticle = {
     id: articleData.id,
