@@ -4,7 +4,6 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import StickyAd from '@/components/StickyAd';
 import PwaRegister from '@/components/PwaRegister';
-import TelemetryTracker from '@/components/TelemetryTracker';
 import { Analytics } from '@vercel/analytics/react';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { ThemeProvider } from '@/context/ThemeContext';
@@ -140,9 +139,6 @@ export default function RootLayout({
 
         {/* Vercel Web Analytics */}
         <Analytics />
-
-        {/* Real-Time Live Telemetry Engine */}
-        <TelemetryTracker />
 
         {/* Universal Full-Website Translation Engine */}
         <div id="google_translate_element" className="fixed -top-96 -left-96 opacity-0 pointer-events-none" />

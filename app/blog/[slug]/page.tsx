@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getAllPosts } from '@/lib/blog-data';
-import { getPublicBlogPostBySlug } from '@/lib/blog-service';
+import { getAllPosts, getPostBySlug } from '@/lib/blog-data';
 import type { Metadata } from 'next';
 import JsonLd from '@/components/JsonLd';
 import Navbar from '@/components/Navbar';
@@ -20,20 +19,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const post = await getPublicBlogPostBySlug(slug);
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kompreskilat.site';
+  const post = getPostBySlug(slug);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.kompreskilat.site';
 
   if (!post) {
-    const formattedTitle = slug
-      .split('-')
-      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-      .join(' ');
     return {
-      title: `${formattedTitle} - KompresKilat`,
-      description: 'Panduan lengkap dan utilitas berkas online kompreskilat.site',
-      alternates: {
-        canonical: `${siteUrl}/blog/${slug}`,
-      },
+      title: 'Artikel Tidak Ditemukan - KompresKilat',
     };
   }
 
@@ -56,42 +47,44 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
-  const post = await getPublicBlogPostBySlug(slug);
+  const post = getPostBySlug(slug);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://kompreskilat.site';
+  if (!post) {
+    notFound();
+  }
 
-  const articleSchema = post
-    ? {
-        '@context': 'https://schema.org',
-        '@type': 'BlogPosting',
-        headline: post.title,
-        description: post.excerpt,
-        author: {
-          '@type': 'Person',
-          name: post.author,
-        },
-        publisher: {
-          '@type': 'Organization',
-          name: 'KompresKilat',
-          logo: {
-            '@type': 'ImageObject',
-            url: `${siteUrl}/favicon.ico`,
-          },
-        },
-        datePublished: post.date,
-        mainEntityOfPage: `${siteUrl}/blog/${post.slug}`,
-      }
-    : null;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.kompreskilat.site';
+
+  const articleSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description: post.excerpt,
+    author: {
+      '@type': 'Person',
+      name: post.author,
+    },
+    publisher: {
+      '@type': 'Organization',
+      name: 'KompresKilat',
+      logo: {
+        '@type': 'ImageObject',
+        url: `${siteUrl}/favicon.ico`,
+      },
+    },
+    datePublished: post.date,
+    mainEntityOfPage: `${siteUrl}/blog/${post.slug}`,
+  };
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-800 font-sans">
-      {articleSchema && <JsonLd data={articleSchema} />}
+      <JsonLd data={articleSchema} />
 
       {/* Header / Navbar Responsif */}
       <Navbar />
 
-      {/* Konten Artikel Interaktif & Bilingual (didukung fallback client-side) */}
-      <BlogPostClient initialPost={post || null} slug={slug} />
+      {/* Konten Artikel Interaktif & Bilingual */}
+      <BlogPostClient post={post} />
 
       {/* Footer Komprehensif */}
       <Footer />

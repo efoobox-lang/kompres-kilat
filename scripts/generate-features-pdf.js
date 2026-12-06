@@ -657,22 +657,6 @@ const FEATURES_DATA = [
   // ==========================================
   {
     category: '6. EKOSISTEM & SISTEM PRIVASI',
-    id: 'ai-employee-engine',
-    title: 'AI Employee Content & SEO Writer Agent',
-    route: '/admin/ai-employees',
-    summary: 'Agen otonom AI terintegrasi untuk menyusun artikel blog berkualitas tinggi, ramah kaidah Google Helpful Content, dan bebas thin content secara mandiri.',
-    howItWorks: 'Mengoperasikan arsitektur agen bertingkat: Riset Kata Kunci, Penyusunan Kerangka Naskah H2/H3, Penulisan Artikel Mendalam (>= 800 kata), hingga Penambahan Skema FAQ.',
-    guide: [
-      'Buka panel manajemen AI Employee di area admin.',
-      'Pilih topik panduan atau ketik tema kebutuhan audiens.',
-      'Agen AI akan membuat draft matang tanpa boilerplate generik.',
-      'Mandor admin dapat meninjau naskah, mengedit langsung, atau langsung menekan tombol "Publish".',
-      'Artikel yang telah terbit dapat dinonaktifkan (unpublish) kembali ke status draft sewaktu-waktu.'
-    ],
-    tips: 'Fitur deaktifkan/aktifkan artikel memastikan pengelola web memiliki kontrol penuh atas setiap materi yang tampil ke publik.'
-  },
-  {
-    category: '6. EKOSISTEM & SISTEM PRIVASI',
     id: 'zero-knowledge-privacy',
     title: 'Arsitektur Keamanan Zero-Knowledge Privacy',
     route: 'Seluruh Layanan KompresKilat',

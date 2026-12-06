@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { BlogPost } from '@/lib/blog-data';
 import { useLanguage } from '@/context/LanguageContext';
@@ -11,7 +11,6 @@ import {
   Share2,
   Check,
   FileQuestion,
-  RefreshCw,
   Home,
   BookOpen,
   AlignLeft,
@@ -149,97 +148,33 @@ export default function BlogPostTemplate({
   post: legacyPost,
 }: BlogPostTemplateProps) {
   const { lang, t } = useLanguage();
-  const [post, setPost] = useState<BlogPost | null>(initialPost || legacyPost || null);
-  const [isChecking, setIsChecking] = useState<boolean>(!initialPost && !legacyPost);
+  const post = initialPost || legacyPost || null;
   const [copied, setCopied] = useState(false);
-  const [isDeactivated, setIsDeactivated] = useState<boolean>(false);
-
-  // Fallback client-side lookup jika artikel baru diterbitkan di Vercel (Zero-Config)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !slug) {
-      setIsChecking(false);
-      return;
-    }
-
-    try {
-      const deactRaw = localStorage.getItem('kk_deactivated_slugs');
-      if (deactRaw) {
-        const deactList: string[] = JSON.parse(deactRaw);
-        if (deactList.includes(slug)) {
-          setPost(null);
-          setIsDeactivated(true);
-          setIsChecking(false);
-          return;
-        }
-      }
-    } catch {}
-
-    if (post) {
-      setIsChecking(false);
-      return;
-    }
-
-    // 1. Cek dari localStorage kk_published_articles
-    try {
-      const raw = localStorage.getItem('kk_published_articles');
-      if (raw) {
-        const list: any[] = JSON.parse(raw);
-        const match = list.find((a) => a.slug === slug || a.id === slug);
-        if (match) {
-          setPost({
-            slug: match.slug,
-            title: match.title,
-            excerpt: match.excerpt || match.metaDescription || (match.content || '').slice(0, 160),
-            category: match.category || 'Dokumen PDF',
-            date: new Date(match.publishedAt || match.createdAt || Date.now()).toLocaleDateString('id-ID', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            }),
-            readTime: match.readTime || match.readingTime || '6 menit',
-            author: match.author || 'Tim KompresKilat',
-            content: match.content,
-            relatedTool: match.relatedTool || getCategoryFallbackTool(match.category),
-          });
-          setIsChecking(false);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('Gagal membaca localStorage kk_published_articles:', e);
-    }
-
-    // 2. Cek dari API sinkronisasi /api/blog/article?slug=...
-    fetch(`/api/blog/article?slug=${encodeURIComponent(slug)}`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success && data.article) {
-          const match = data.article;
-          setPost({
-            slug: match.slug,
-            title: match.title,
-            excerpt: match.excerpt || match.metaDescription || (match.content || '').slice(0, 160),
-            category: match.category || 'Dokumen PDF',
-            date: new Date(match.publishedAt || match.createdAt || Date.now()).toLocaleDateString('id-ID', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            }),
-            readTime: match.readTime || match.readingTime || '6 menit',
-            author: match.author || 'Tim KompresKilat',
-            content: match.content,
-            relatedTool: match.relatedTool || getCategoryFallbackTool(match.category),
-          });
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        setIsChecking(false);
-      });
-  }, [post, slug]);
 
   // Check if active language is English and English translation is available
   const isEn = lang === 'en' && Boolean(post?.en);
+
+  const title = post ? (isEn ? post.en!.title : post.title) : '';
+  const category = post ? (isEn ? post.en!.category : post.category) : '';
+  const date = post ? (isEn ? post.en!.date : post.date) : '';
+  const readTime = post ? (isEn ? post.en!.readTime : post.readTime) : '';
+  const content = post ? (isEn ? post.en!.content : post.content) : '';
+
+  const paragraphs = useMemo(() => (content || '').trim().split('\n\n'), [content]);
+  const midPoint = Math.floor(paragraphs.length / 2);
+
+  // Ekstrak heading H2 untuk membuat Daftar Isi (Table of Contents) otomatis pada artikel panjang
+  const tableOfContents = useMemo(() => {
+    return paragraphs
+      .filter((p) => p.trim().startsWith('## '))
+      .map((p) => {
+        const headingTitle = p.trim().replace('## ', '');
+        return {
+          title: headingTitle,
+          id: slugifyHeading(headingTitle),
+        };
+      });
+  }, [paragraphs]);
 
   const handleCopyLink = () => {
     if (typeof window !== 'undefined') {
@@ -249,39 +184,19 @@ export default function BlogPostTemplate({
     }
   };
 
-  // State Memuat / Memeriksa Draf Client
-  if (isChecking) {
-    return (
-      <div className="max-w-3xl mx-auto px-4 py-20 text-center space-y-4">
-        <RefreshCw className="w-8 h-8 text-indigo-600 animate-spin mx-auto" />
-        <h2 className="text-base font-bold text-slate-800 dark:text-slate-100">Menyiapkan Tampilan Artikel Blog...</h2>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Sedang menyinkronkan data publikasi artikel KompresKilat secara real-time.
-        </p>
-      </div>
-    );
-  }
-
-  // State Jika Artikel Dinonaktifkan (Draft) atau Tidak Ditemukan
+  // State Jika Artikel Tidak Ditemukan
   if (!post) {
     return (
       <div className="max-w-xl mx-auto px-4 py-20 text-center space-y-5">
-        <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-sm ${
-          isDeactivated
-            ? 'bg-amber-100 text-amber-700 border border-amber-300'
-            : 'bg-slate-100 text-slate-600 border border-slate-300'
-        }`}>
+        <div className="w-16 h-16 rounded-2xl flex items-center justify-center mx-auto shadow-sm bg-slate-100 text-slate-600 border border-slate-300">
           <FileQuestion className="w-8 h-8" />
         </div>
         <div className="space-y-2">
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            {isDeactivated ? 'Artikel Sedang Dinonaktifkan (Draft)' : 'Artikel Tidak Ditemukan'}
+            Artikel Tidak Ditemukan
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 leading-relaxed max-w-md mx-auto">
-            {isDeactivated
-              ? 'Konten artikel ini telah dinonaktifkan oleh administrator dan dikembalikan ke status draf sehingga otomatis ditarik dari publikasi website.'
-              : <>Artikel dengan tautan <code className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-xs">/blog/{slug}</code> belum dipublikasikan atau tautannya telah berubah.</>
-            }
+            Artikel dengan tautan <code className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800 font-mono text-xs">/blog/{slug}</code> tidak ditemukan atau tautannya telah berubah.
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -304,12 +219,6 @@ export default function BlogPostTemplate({
     );
   }
 
-  const title = isEn ? post.en!.title : post.title;
-  const category = isEn ? post.en!.category : post.category;
-  const date = isEn ? post.en!.date : post.date;
-  const readTime = isEn ? post.en!.readTime : post.readTime;
-  const content = isEn ? post.en!.content : post.content;
-
   // Resolusi dinamis data alat utilitas terkait (dengan fallback cerdas berdasarkan kategori)
   const activeTool = post.relatedTool || getCategoryFallbackTool(post.category);
   const relatedToolTitle = isEn && post.en?.relatedTool ? post.en.relatedTool.title : activeTool.title;
@@ -317,22 +226,6 @@ export default function BlogPostTemplate({
   const relatedToolBtn = isEn && post.en?.relatedTool ? post.en.relatedTool.buttonText : activeTool.buttonText;
   const relatedToolIcon = activeTool.icon || '⚡';
   const relatedToolUrl = activeTool.url || '/';
-
-  const paragraphs = (content || '').trim().split('\n\n');
-  const midPoint = Math.floor(paragraphs.length / 2);
-
-  // Ekstrak heading H2 untuk membuat Daftar Isi (Table of Contents) otomatis pada artikel panjang
-  const tableOfContents = useMemo(() => {
-    return paragraphs
-      .filter((p) => p.trim().startsWith('## '))
-      .map((p) => {
-        const headingTitle = p.trim().replace('## ', '');
-        return {
-          title: headingTitle,
-          id: slugifyHeading(headingTitle),
-        };
-      });
-  }, [paragraphs]);
 
   return (
     <article className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-10">
